@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>StockAgenda</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Barra lateral izquierda -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-badge">SA</div>
+        <div>
+          <h1>StockAgenda</h1>
+          <small id="sidebar-sub">Inventario y proveedores</small>
+        </div>
+      </div>
+
+      <nav class="side-nav">
+       <nav class="side-nav">
+        <button type="button" class="side-link active" data-view="view-scan" data-i18n="btnHome">Inicio</button>
+      </nav>
+        <button type="button" class="side-link active" data-view="view-scan" data-i18n="navScan">Escanear y actualizar</button>
+        <button type="button" class="side-link" data-view="view-inventory" data-i18n="navInventory">Inventario</button>
+        <button type="button" class="side-link" data-view="view-suppliers" data-i18n="navSuppliers">Proveedores</button>
+        <button type="button" class="side-link" data-view="view-settings" data-i18n="navSettings">Ajustes</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <strong id="sidebar-counts">3 productos · 2 proveedores</strong>
+        <span data-i18n="localStorageNote">Todo guardado en localStorage</span>
+      </div>
+    </aside>
+
+    <!-- Contenido principal -->
+    <main class="main-content">
+      <!-- VISTA 1: ESCANEAR Y ACTUALIZAR (INICIO) -->
+      <section id="view-scan" class="view active">
+        <div class="page-header">
+          <div>
+            <h2 data-i18n="navScan">Escanear y actualizar</h2>
+            <p class="muted" data-i18n="scanPageSub">Leé códigos EAN/QR, actualizá stock o registrá compras.</p>
+          </div>
+        </div>
+
+        <div class="alert-banner">
+          <div>
+            <strong data-i18n="criticalAlertTitle">Faltantes críticos</strong>
+            <span id="critical-summary">1 out of stock and 2 running low.</span>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="col-left">
+            <div class="card">
+              <h3 data-i18n="scanCardTitle">Escaneá y actualizá</h3>
+              <p class="muted" data-i18n="scanCardDesc">Escaneá el código de barras o QR de un producto para actualizar su stock o cargarlo.</p>
+              <button type="button" id="btn-open-scanner" class="btn btn-primary btn-full" data-i18n="btnScanProduct">Escanear producto</button>
+              <button type="button" id="btn-open-new-scan" class="btn btn-ghost btn-full" data-i18n="btnManualEntry">+ Alta manual</button>
+            </div>
+
+            <div class="card">
+              <h3 data-i18n="pdfCardTitle">Inventario en PDF</h3>
+              <p class="muted" data-i18n="pdfCardDesc">Descargá todo tu inventario en un PDF A4, listo para imprimir o guardar.</p>
+              <button type="button" id="btn-download-pdf-home" class="btn btn-primary btn-full" data-i18n="btnDownloadPdf">Descargar inventario completo en PDF</button>
+            </div>
+          </div>
+
+          <div class="col-right">
+            <div class="card">
+              <div class="card-top-row">
+                <div>
+                  <h3 data-i18n="restockTitle">Agenda de reposición</h3>
+                  <p class="muted" data-i18n="restockSub">Faltantes agrupados por proveedor.</p>
+                </div>
+                <div class="btn-group-sm">
+                  <button type="button" id="btn-print-order" class="btn btn-secondary btn-sm" data-i18n="btnPrint">Imprimir</button>
+                  <button type="button" id="btn-pdf-order" class="btn btn-secondary btn-sm" data-i18n="btnPdfShort">Descargar PDF</button>
+                </div>
+              </div>
+              <div id="home-restock-list" class="stack-list"></div>
+            </div>
+
+            <div class="card">
+              <h3 data-i18n="costChangesTitle">Últimos cambios de costo</h3>
+              <div id="home-cost-changes" class="stack-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISTA 2: INVENTARIO -->
+      <section id="view-inventory" class="view">
+        <div class="page-header">
+          <div>
+            <h2 data-i18n="navInventory">Inventario</h2>
+            <p class="muted" id="inv-count-label">0 productos</p>
+          </div>
+          <div class="btn-group-sm">
+            <button type="button" id="btn-new-product" class="btn btn-primary btn-sm">+ Alta manual</button>
+            <button type="button" id="btn-print-inv" class="btn btn-secondary btn-sm">Imprimir</button>
+            <button type="button" id="btn-pdf-inv" class="btn btn-secondary btn-sm">Descargar PDF</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <input type="search" id="inv-search" class="input" placeholder="Buscar por nombre o código..." />
+          <div id="inv-category-pills" class="pill-row"></div>
+          <div id="inv-status-pills" class="pill-row">
+            <button type="button" class="pill active" data-status="all">Todos</button>
+            <button type="button" class="pill" data-status="out">Sin stock</button>
+            <button type="button" class="pill" data-status="low">Stock bajo</button>
+            <button type="button" class="pill" data-status="ok">OK</button>
+          </div>
+        </div>
+
+        <div id="inventory-cards" class="stack-list"></div>
+      </section>
+
+      <!-- VISTA 3: PROVEEDORES -->
+      <section id="view-suppliers" class="view">
+        <div class="page-header">
+          <div>
+            <h2 data-i18n="navSuppliers">Proveedores</h2>
+            <p class="muted">Generá pedidos de reposición por proveedor.</p>
+          </div>
+        </div>
+        <div id="suppliers-grid" class="dashboard-grid"></div>
+      </section>
+
+      <!-- VISTA 4: AJUSTES -->
+      <section id="view-settings" class="view">
+        <div class="page-header">
+          <div>
+            <h2 data-i18n="navSettings">Ajustes</h2>
+            <p class="muted" id="settings-counts">3 productos · 2 proveedores</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Idioma / Language</h3>
+          <div class="btn-group-sm">
+            
+            <button type="button" class="btn btn-secondary lang-card" data-lang="es-AR">Español (AR)</button>
+
+<button type="button" class="btn btn-secondary lang-card" data-lang="zh-CN">中文 (简体)</button>
+<button type="button" class="btn btn-secondary lang-card" data-lang="zh-TW">中文 (繁體)</button>
+
+            <button type="button" class="btn btn-secondary lang-card" data-lang="en">English</button>
+            <button type="button" class="btn btn-secondary lang-card" data-lang="zh">中文</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Datos y respaldo</h3>
+          <div class="btn-group-sm">
+            <button type="button" id="btn-download-pdf-settings" class="btn btn-primary">Descargar PDF</button>
+            <button type="button" id="btn-load-demo" class="btn btn-secondary">Cargar datos demo</button>
+            <button type="button" id="btn-wipe-all" class="btn btn-ghost">Borrar todo</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL ALTA / EDICIÓN DE PRODUCTO -->
+  <div id="modal-product" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-product-title">Producto</h3>
+        <button type="button" id="btn-close-prod" class="btn btn-ghost btn-sm">✕</button>
+      </div>
+      <form id="product-form" class="stack-list">
+        <input type="hidden" id="p-id" />
+        <label>Código de barras / EAN
+          <input type="text" id="p-code" class="input" />
+        </label>
+        <label>Nombre del producto
+          <input type="text" id="p-name" class="input" required />
+        </label>
+        <input type="hidden" id="p-category" value="almacen" />
+        <div id="p-category-pills" class="pill-row"></div>
+        <label>Stock actual
+          <input type="number" id="p-stock" class="input" value="0" />
+        </label>
+        <label>Stock mínimo
+          <input type="number" id="p-min" class="input" value="1" />
+        </label>
+        <label>Costo unitario ($)
+          <input type="number" id="p-cost" class="input" value="0" />
+        </label>
+        <label>Proveedor
+          <select id="p-supplier" class="input"></select>
+        </label>
+        <div class="btn-group-sm">
+          <button type="submit" class="btn btn-primary">Guardar</button>
+          <button type="button" id="btn-back-prod" class="btn btn-secondary">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL ESCÁNER -->
+  <div id="modal-scanner" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Escanear código</h3>
+        <button type="button" id="btn-close-scanner" class="btn btn-ghost btn-sm">✕</button>
+      </div>
+      <div id="qr-reader"></div>
+      <div class="btn-group-sm" style="margin-top:12px;">
+        <input type="text" id="manual-code" class="input" placeholder="Ingresá código manual..." />
+        <button type="button" id="btn-find-code" class="btn btn-primary btn-sm">Buscar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PEDIDO A PROVEEDOR -->
+  <div id="modal-order" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="order-modal-title">Pedido a proveedor</h3>
+        <button type="button" id="btn-close-order" class="btn btn-ghost btn-sm">✕</button>
+      </div>
+      <div id="order-items-box" class="stack-list"></div>
+      <textarea id="order-message-text" class="input" rows="6"></textarea>
+      <div class="btn-group-sm" style="margin-top:12px;">
+        <button type="button" id="btn-copy-msg-modal" class="btn btn-secondary btn-sm">Copiar pedido</button>
+        <button type="button" id="btn-open-wa-modal" class="btn btn-success btn-sm">Abrir WhatsApp</button>
+        <button type="button" id="btn-print-modal" class="btn btn-secondary btn-sm">Imprimir</button>
+        <button type="button" id="btn-pdf-modal" class="btn btn-secondary btn-sm">PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
